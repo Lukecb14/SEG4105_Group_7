@@ -15,5 +15,5 @@
 3. Relevant documentation (README and /docs) is updated.
 4. Changes are submitted via Pull Request and reviewed prior to merging into main.
 ## 4. Testing & Quality Assurance Strategy
-- Unit Testing: <Testing framework and coverage target>
-- Integration / System Testing: <End-to-end validation approach>
+- Unit Testing: < Testing framework and coverage target>
+- Integration / System Testing: < End-to-end validation approach>
