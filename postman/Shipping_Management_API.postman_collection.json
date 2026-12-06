@@ -1,0 +1,883 @@
+{
+  "info": {
+    "_postman_id": "d707291d-691a-4a2d-92ef-f4b4d44db323",
+    "name": "Shipping Management API",
+    "description": "Manual and runner-friendly requests for the Shipping Management API. Start the API first, then run requests in order. Collection scripts save created driver IDs, tracking numbers, and the delivery photo URL for later requests. No authentication is configured by this backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "driverId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "overrideDriverId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "trackingNumber",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "failureTrackingNumber",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "photoPath",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health and retained item example",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Expected: 200 and {\"status\":\"ok\"}."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Health check succeeds\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().status).to.eql(\"ok\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create example item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman item {{$guid}}\",\n  \"description\": \"Created from the Postman collection\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/items",
+            "description": "Expected: 201. The unique name allows this request to be repeated."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Item created\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().id).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List example items",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/items"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Items are listed\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "The original /items sample endpoints are included so the collection also exercises the existing API."
+    },
+    {
+      "name": "Drivers",
+      "item": [
+        {
+          "name": "Create driver for automatic assignment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Delivery Driver\",\n  \"email\": \"{{$randomEmail}}\",\n  \"capacity\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/drivers",
+            "description": "Run before creating and assigning shipments. Saves the returned ID as driverId."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Driver created and saved\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const driver = pm.response.json();",
+                  "  pm.expect(driver.id).to.be.a(\"number\");",
+                  "  pm.collectionVariables.set(\"driverId\", driver.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create driver for management override",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Override Driver\",\n  \"email\": \"{{$randomEmail}}\",\n  \"capacity\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/drivers",
+            "description": "Creates a second driver and saves its ID as overrideDriverId."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Override driver created and saved\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const driver = pm.response.json();",
+                  "  pm.expect(driver.id).to.be.a(\"number\");",
+                  "  pm.collectionVariables.set(\"overrideDriverId\", driver.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List drivers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/drivers"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Drivers are listed\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Create both drivers before running the assignment examples. Emails are generated dynamically to allow reruns."
+    },
+    {
+      "name": "Shipment tracking and assignment",
+      "item": [
+        {
+          "name": "Create shipment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_name\": \"Postman Test Customer\",\n  \"customer_email\": \"{{$randomEmail}}\",\n  \"address_line1\": \"42 Test Street\",\n  \"address_line2\": \"Unit 3\",\n  \"city\": \"Ottawa\",\n  \"region\": \"Ontario\",\n  \"postal_code\": \"K1A 0B1\",\n  \"country\": \"Canada\",\n  \"contents\": \"Sample package\",\n  \"weight_kg\": 1.25,\n  \"estimated_delivery_at\": \"{{$isoTimestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments",
+            "description": "Saves the returned tracking number as trackingNumber for subsequent requests."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Shipment created and tracking number saved\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const shipment = pm.response.json();",
+                  "  pm.expect(shipment.tracking_number).to.match(/^TRK-/);",
+                  "  pm.expect(shipment.status).to.eql(\"ordered\");",
+                  "  pm.collectionVariables.set(\"trackingNumber\", shipment.tracking_number);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List shipments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/shipments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Shipments are listed\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get shipment tracking history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Tracking details and initial event are returned\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.shipment.tracking_number).to.eql(pm.collectionVariables.get(\"trackingNumber\"));",
+                  "  pm.expect(result.events).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Automatically assign a driver",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/assign-driver",
+            "description": "Automatically chooses an active driver with available capacity and the fewest active shipments."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Shipment has an automatically assigned driver\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().driver).to.be.an(\"object\");",
+                  "  pm.expect(pm.response.json().driver.id).to.eql(Number(pm.collectionVariables.get(\"driverId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Override the assigned driver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"driver_id\": {{overrideDriverId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/override-driver",
+            "description": "Management override example. Uses the driver created in the Drivers folder."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Driver override is applied\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().driver.id).to.eql(Number(pm.collectionVariables.get(\"overrideDriverId\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record processing update",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"processing\",\n  \"location\": \"Ottawa warehouse\",\n  \"notes\": \"Order packed and labeled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/events"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Processing event is recorded\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().shipment.status).to.eql(\"processing\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record ready-for-shipment update",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ready_for_shipment\",\n  \"location\": \"Ottawa warehouse\",\n  \"notes\": \"Ready for carrier pickup\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/events"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Ready event is recorded\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().shipment.status).to.eql(\"ready_for_shipment\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record in-transit update",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_transit\",\n  \"location\": \"Ottawa sorting facility\",\n  \"notes\": \"Shipment departed the warehouse\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/events"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"In-transit event is recorded\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().shipment.current_location).to.eql(\"Ottawa sorting facility\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record out-for-delivery update",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"out_for_delivery\",\n  \"location\": \"Ottawa delivery route\",\n  \"notes\": \"Driver has the package\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/events"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Out-for-delivery event is recorded\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().shipment.status).to.eql(\"out_for_delivery\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record delay and create alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"delayed\",\n  \"location\": \"Ottawa delivery route\",\n  \"notes\": \"Weather delay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/events"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delay update is recorded\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().shipment.status).to.eql(\"delayed\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List unresolved alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/alerts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delay alert is returned\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const alerts = pm.response.json();",
+                  "  pm.expect(alerts.some((alert) => alert.tracking_number === pm.collectionVariables.get(\"trackingNumber\") && alert.alert_type === \"delayed\")).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject delivered status without proof (expected 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"delivered\",\n  \"notes\": \"This should be rejected without a confirmation photo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/events",
+            "description": "This request intentionally expects 409 and must be run before delivery confirmation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delivered status requires confirmation\", function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Run after creating both drivers. Requests create a shipment, exercise automatic and manual driver assignment, record status/location updates, produce a delay alert, and confirm the delivery rule."
+    },
+    {
+      "name": "Delivery confirmation",
+      "item": [
+        {
+          "name": "Confirm delivery with photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "",
+                  "description": "In Postman, select a local JPEG, PNG, WebP, or GIF image (maximum 10 MB)."
+                },
+                {
+                  "key": "notes",
+                  "value": "Package left at the front door",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}/confirmation",
+            "description": "Choose a photo file in the form-data row before sending. Saves the returned photo URL to photoPath."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delivery is confirmed and photo URL saved\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  const confirmation = pm.response.json();",
+                  "  pm.expect(confirmation.tracking_number).to.eql(pm.collectionVariables.get(\"trackingNumber\"));",
+                  "  pm.collectionVariables.set(\"photoPath\", confirmation.photo_url);",
+                "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify delivered tracking status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/shipments/{{trackingNumber}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Shipment is marked delivered with a final event\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const result = pm.response.json();",
+                  "  pm.expect(result.shipment.status).to.eql(\"delivered\");",
+                  "  pm.expect(result.shipment.actual_delivered_at).to.be.a(\"string\");",
+                  "  pm.expect(result.events[result.events.length - 1].status).to.eql(\"delivered\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Retrieve delivery photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}{{photoPath}}",
+            "description": "Run after Confirm delivery with photo. The response is the stored image, not JSON."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Stored photo is returned\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^image\\//);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Run after the shipment tracking folder. Set the photo form-data field to a local JPEG, PNG, WebP, or GIF file before sending the confirmation."
+    },
+    {
+      "name": "Failure alert and error examples",
+      "item": [
+        {
+          "name": "Create shipment for failed-delivery alert",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_name\": \"Postman Failure Test\",\n  \"customer_email\": \"{{$randomEmail}}\",\n  \"address_line1\": \"99 Sample Avenue\",\n  \"city\": \"Ottawa\",\n  \"region\": \"Ontario\",\n  \"postal_code\": \"K1A 0B1\",\n  \"country\": \"Canada\",\n  \"contents\": \"Failure-path sample\",\n  \"estimated_delivery_at\": \"{{$isoTimestamp}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments",
+            "description": "Creates a second shipment and stores its tracking number as failureTrackingNumber."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Failure test shipment created\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.collectionVariables.set(\"failureTrackingNumber\", pm.response.json().tracking_number);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report failed delivery",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"failed\",\n  \"location\": \"Customer address\",\n  \"notes\": \"Customer unavailable\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments/{{failureTrackingNumber}}/events",
+            "description": "Run after creating the failure-test shipment. A failed shipment is terminal."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Failed status is recorded\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().shipment.status).to.eql(\"failed\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List all alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/alerts?unresolved_only=false"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Failure alert is returned\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const alerts = pm.response.json();",
+                  "  pm.expect(alerts.some((alert) => alert.tracking_number === pm.collectionVariables.get(\"failureTrackingNumber\") && alert.alert_type === \"failed\")).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing shipment returns 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/shipments/NOT-A-REAL-TRACKING-NUMBER"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Unknown tracking number is not found\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid shipment body returns 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{baseUrl}}/shipments",
+            "description": "Intentionally invalid request to verify FastAPI's request validation."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Missing shipment fields are rejected\", function () {",
+                  "  pm.response.to.have.status(422);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Run the failed-delivery requests in order to exercise the other alert type. The final two requests are safe negative checks."
+    }
+  ]
+}

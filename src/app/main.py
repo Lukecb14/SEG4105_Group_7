@@ -9,8 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .api import router
-from .repositories import ItemRepository
-from .services import ItemService
+from .repositories import ItemRepository, ShipmentRepository
+from .services import ItemService, ShipmentService
 
 DEFAULT_DB_PATH = "app.db"
 
@@ -22,9 +22,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.item_service = ItemService(ItemRepository(resolved_path))
+        app.state.shipment_service = ShipmentService(ShipmentRepository(resolved_path))
         yield
 
-    app = FastAPI(title="SEG4105 Group 7 API", version="1.0.0", lifespan=lifespan)
+    app = FastAPI(
+        title="Shipping Management API",
+        description="Shipment tracking, driver assignment, and delivery confirmation.",
+        version="1.0.0",
+        lifespan=lifespan,
+    )
     app.include_router(router)
     return app
 
