@@ -1,0 +1,622 @@
+<title>Data Design</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Utilitarian technical document — blueprint tone */
+  :root {
+    --bg: #fafbfc;
+    --fg: #1a1e24;
+    --muted: #5c6370;
+    --accent: #2563a0;
+    --accent-light: #e8f0fa;
+    --border: #d4dae2;
+    --surface: #ffffff;
+    --code-bg: #f0f3f7;
+    --table-stripe: #f5f7fa;
+    --heading: #0f1419;
+    font-family: 'IBM Plex Sans', -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1219;
+      --fg: #d1d5db;
+      --muted: #8b929e;
+      --accent: #5b9fdc;
+      --accent-light: #1a2435;
+      --border: #2a3040;
+      --surface: #161b25;
+      --code-bg: #1a2030;
+      --table-stripe: #131820;
+      --heading: #e8ecf0;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1219;
+    --fg: #d1d5db;
+    --muted: #8b929e;
+    --accent: #5b9fdc;
+    --accent-light: #1a2435;
+    --border: #2a3040;
+    --surface: #161b25;
+    --code-bg: #1a2030;
+    --table-stripe: #131820;
+    --heading: #e8ecf0;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 2rem;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 600;
+    color: var(--heading);
+    margin: 0 0 0.25rem;
+    text-wrap: balance;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin: 0 0 2.5rem;
+  }
+  h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--heading);
+    margin: 2.5rem 0 0.75rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 2px solid var(--accent);
+    text-wrap: balance;
+  }
+  h3 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 1.75rem 0 0.5rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  p { margin: 0 0 0.75rem; }
+  .erd-container {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+  }
+  .erd-container pre.mermaid {
+    margin: 0;
+    font-size: 14px;
+  }
+  .dict-table-wrap {
+    overflow-x: auto;
+    margin: 0.5rem 0 1.5rem;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+  th {
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    padding: 0.5rem 0.75rem;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 0.4rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: var(--table-stripe); }
+  td:first-child {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--heading);
+  }
+  td:nth-child(2) {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    vertical-align: middle;
+  }
+  .pk { background: var(--accent); color: #fff; }
+  .fk { background: var(--accent-light); color: var(--accent); border: 1px solid var(--accent); }
+  .nn { background: var(--code-bg); color: var(--muted); }
+  figure {
+    margin: 1.5rem 0;
+    padding: 0;
+  }
+  figure svg {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+  }
+  figcaption {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 0.75rem;
+    font-style: italic;
+  }
+  .pipeline-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin: 1rem 0;
+  }
+  .nav {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  .nav a {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .nav a:hover { background: var(--accent-light); }
+  @media (max-width: 600px) {
+    h1 { font-size: 1.4rem; }
+    table { font-size: 0.78rem; }
+    td:first-child, td:nth-child(2) { font-size: 0.73rem; }
+  }
+</style>
+
+<h1>Data Design — Shipping Processing System</h1>
+<p class="subtitle">SEG 4105 Phase 2 &middot; Entity-Relationship Diagram, Data Dictionary &amp; Data Pipeline<br>Automatically generated from <code>schema.sql</code></p>
+
+<nav class="nav">
+  <a href="#erd">ERD</a>
+  <a href="#dictionary">Data Dictionary</a>
+  <a href="#pipeline">Data Pipeline</a>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="erd">Entity-Relationship Diagram</h2>
+<p>The schema centers on the <strong>order&rarr;shipment&rarr;delivery</strong> lifecycle. Users are specialized into customers and drivers via sub-tables. Addresses are shared across customers, warehouses, and order destinations. Shipment tracking records form a time-series log of location and status updates.</p>
+
+<div class="erd-container">
+<pre class="mermaid">
+erDiagram
+    users ||--|| customers : "specializes"
+    users ||--|| drivers : "specializes"
+    addresses ||--o{ customers : "default addr"
+    vehicles ||--o{ drivers : "assigned to"
+    addresses ||--o{ warehouses : "location"
+    users ||--o{ warehouses : "manages"
+
+    customers ||--o{ orders : "places"
+    warehouses ||--o{ orders : "ships from"
+    addresses ||--o{ orders : "destination"
+
+    orders ||--o{ packing_lists : "packed as"
+    users ||--o{ packing_lists : "packed by"
+
+    orders ||--o{ shipments : "fulfilled by"
+    drivers ||--o{ shipments : "carries"
+    users ||--o{ shipments : "overridden by"
+
+    shipments ||--o{ shipment_tracking : "tracked via"
+    shipments ||--|| delivery_confirmations : "confirmed by"
+    shipments ||--o{ alerts : "triggers"
+
+    users {
+        int user_id PK
+        text email UK
+        text role
+        text first_name
+        text last_name
+    }
+    customers {
+        int customer_id PK_FK
+        int default_address_id FK
+    }
+    drivers {
+        int driver_id PK_FK
+        text license_number UK
+        int vehicle_id FK
+        text status
+    }
+    vehicles {
+        int vehicle_id PK
+        text plate_number UK
+        real capacity_kg
+    }
+    addresses {
+        int address_id PK
+        text street
+        text city
+        text province
+        text postal_code
+        real latitude
+        real longitude
+    }
+    warehouses {
+        int warehouse_id PK
+        text name
+        int address_id FK
+        int manager_id FK
+    }
+    orders {
+        int order_id PK
+        int customer_id FK
+        int warehouse_id FK
+        int destination_address_id FK
+        text status
+        real weight_kg
+        text estimated_delivery
+    }
+    packing_lists {
+        int packing_id PK
+        int order_id FK
+        int warehouse_employee_id FK
+        text packed_at
+        int confirmed
+    }
+    shipments {
+        int shipment_id PK
+        int order_id FK
+        int driver_id FK
+        int assigned_by FK
+        text assignment_type
+        text status
+    }
+    shipment_tracking {
+        int tracking_id PK
+        int shipment_id FK
+        text status
+        real latitude
+        real longitude
+        text recorded_at
+    }
+    delivery_confirmations {
+        int confirmation_id PK
+        int shipment_id FK_UK
+        text photo_url
+        text outcome
+        text confirmed_at
+    }
+    alerts {
+        int alert_id PK
+        int shipment_id FK
+        text alert_type
+        text message
+        text resolved_at
+    }
+</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="dictionary">Data Dictionary</h2>
+
+<h3>users</h3>
+<p>All system actors. The <code>role</code> column determines which sub-table (customers, drivers) and which UI the user sees.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>user_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique user identifier</td></tr>
+  <tr><td>email</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> UNIQUE</td><td>Login email, must be unique</td></tr>
+  <tr><td>password_hash</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Bcrypt-hashed password</td></tr>
+  <tr><td>first_name</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>User's given name</td></tr>
+  <tr><td>last_name</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>User's family name</td></tr>
+  <tr><td>phone</td><td>TEXT</td><td></td><td>Contact phone number</td></tr>
+  <tr><td>role</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> CHECK</td><td>One of: customer, driver, warehouse, admin</td></tr>
+  <tr><td>created_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>Account creation timestamp (ISO 8601)</td></tr>
+  <tr><td>updated_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>Last profile update timestamp</td></tr>
+</table>
+</div>
+
+<h3>addresses</h3>
+<p>Reusable address records referenced by customers, warehouses, and orders.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>address_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique address identifier</td></tr>
+  <tr><td>street</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Street address line</td></tr>
+  <tr><td>city</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>City name</td></tr>
+  <tr><td>province</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Province or state code</td></tr>
+  <tr><td>postal_code</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Postal/ZIP code</td></tr>
+  <tr><td>country</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT 'CA'</td><td>ISO 3166-1 country code</td></tr>
+  <tr><td>latitude</td><td>REAL</td><td></td><td>GPS latitude for routing</td></tr>
+  <tr><td>longitude</td><td>REAL</td><td></td><td>GPS longitude for routing</td></tr>
+</table>
+</div>
+
+<h3>customers</h3>
+<p>Extends <code>users</code> for the customer role. Shares the same primary key.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>customer_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> <span class="badge fk">FK</span> &rarr; users</td><td>References users.user_id</td></tr>
+  <tr><td>default_address_id</td><td>INTEGER</td><td><span class="badge fk">FK</span> &rarr; addresses</td><td>Preferred delivery address</td></tr>
+</table>
+</div>
+
+<h3>vehicles</h3>
+<p>Fleet inventory. Each driver is assigned one vehicle at a time.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>vehicle_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique vehicle identifier</td></tr>
+  <tr><td>plate_number</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> UNIQUE</td><td>License plate</td></tr>
+  <tr><td>make</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Manufacturer (e.g. Ford)</td></tr>
+  <tr><td>model</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Vehicle model (e.g. Transit)</td></tr>
+  <tr><td>year</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span></td><td>Model year</td></tr>
+  <tr><td>capacity_kg</td><td>REAL</td><td><span class="badge nn">NOT NULL</span></td><td>Maximum cargo weight in kilograms</td></tr>
+</table>
+</div>
+
+<h3>drivers</h3>
+<p>Extends <code>users</code> for the driver role. Tracks real-time location and availability.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>driver_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> <span class="badge fk">FK</span> &rarr; users</td><td>References users.user_id</td></tr>
+  <tr><td>license_number</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> UNIQUE</td><td>Driver's license number</td></tr>
+  <tr><td>vehicle_id</td><td>INTEGER</td><td><span class="badge fk">FK</span> &rarr; vehicles</td><td>Currently assigned vehicle</td></tr>
+  <tr><td>status</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> CHECK DEFAULT 'off_duty'</td><td>available | on_delivery | off_duty</td></tr>
+  <tr><td>current_latitude</td><td>REAL</td><td></td><td>Last known GPS latitude</td></tr>
+  <tr><td>current_longitude</td><td>REAL</td><td></td><td>Last known GPS longitude</td></tr>
+</table>
+</div>
+
+<h3>warehouses</h3>
+<p>Physical shipping origins. Each warehouse has a manager from the admin/warehouse user pool.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>warehouse_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique warehouse identifier</td></tr>
+  <tr><td>name</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Warehouse display name</td></tr>
+  <tr><td>address_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; addresses</td><td>Physical location</td></tr>
+  <tr><td>manager_id</td><td>INTEGER</td><td><span class="badge fk">FK</span> &rarr; users</td><td>Responsible manager</td></tr>
+</table>
+</div>
+
+<h3>orders</h3>
+<p>Central business entity. An order is placed by a customer, packed at a warehouse, and shipped to a destination address. Status progresses through <code>pending &rarr; confirmed &rarr; packed &rarr; in_transit &rarr; delivered | failed</code>.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>order_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique order identifier</td></tr>
+  <tr><td>customer_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; customers</td><td>Who placed the order</td></tr>
+  <tr><td>warehouse_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; warehouses</td><td>Shipping origin</td></tr>
+  <tr><td>destination_address_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; addresses</td><td>Delivery destination</td></tr>
+  <tr><td>status</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> CHECK DEFAULT 'pending'</td><td>pending | confirmed | packed | in_transit | delivered | failed</td></tr>
+  <tr><td>weight_kg</td><td>REAL</td><td></td><td>Total package weight in kilograms</td></tr>
+  <tr><td>package_count</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> DEFAULT 1</td><td>Number of packages in the order</td></tr>
+  <tr><td>special_instructions</td><td>TEXT</td><td></td><td>Delivery notes (e.g. "leave at door")</td></tr>
+  <tr><td>estimated_delivery</td><td>TEXT</td><td></td><td>Estimated delivery date (ISO 8601)</td></tr>
+  <tr><td>actual_delivery</td><td>TEXT</td><td></td><td>Actual delivery timestamp, set on completion</td></tr>
+  <tr><td>created_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>Order creation timestamp</td></tr>
+  <tr><td>updated_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>Last status change timestamp</td></tr>
+</table>
+</div>
+
+<h3>packing_lists</h3>
+<p>Links an order to the warehouse employee who packed it. The warehouse employee confirms packing is complete before dispatch.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>packing_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique packing record</td></tr>
+  <tr><td>order_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; orders</td><td>Order being packed</td></tr>
+  <tr><td>warehouse_employee_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; users</td><td>Employee who packed the order</td></tr>
+  <tr><td>packed_at</td><td>TEXT</td><td></td><td>Packing completion timestamp</td></tr>
+  <tr><td>confirmed</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> DEFAULT 0</td><td>1 = packing confirmed, 0 = pending</td></tr>
+</table>
+</div>
+
+<h3>shipments</h3>
+<p>Represents the physical delivery of an order by a driver. The <code>assignment_type</code> distinguishes automatic delegation from manual admin overrides, as specified in the scope statement.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>shipment_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique shipment identifier</td></tr>
+  <tr><td>order_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; orders</td><td>Order being shipped</td></tr>
+  <tr><td>driver_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; drivers</td><td>Assigned driver</td></tr>
+  <tr><td>assigned_by</td><td>INTEGER</td><td><span class="badge fk">FK</span> &rarr; users</td><td>Admin who overrode auto-assignment (NULL if auto)</td></tr>
+  <tr><td>assignment_type</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> CHECK DEFAULT 'auto'</td><td>auto | manual_override</td></tr>
+  <tr><td>status</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> CHECK DEFAULT 'assigned'</td><td>assigned | picked_up | in_transit | delivered | failed</td></tr>
+  <tr><td>pickup_time</td><td>TEXT</td><td></td><td>When driver picked up from warehouse</td></tr>
+  <tr><td>delivery_time</td><td>TEXT</td><td></td><td>When delivery was completed</td></tr>
+  <tr><td>created_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>Shipment creation timestamp</td></tr>
+</table>
+</div>
+
+<h3>shipment_tracking</h3>
+<p>Time-series log of location and status updates for each shipment. Supports the requirement that shipment status appears within 20 seconds of a change.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>tracking_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique tracking entry</td></tr>
+  <tr><td>shipment_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; shipments</td><td>Shipment being tracked</td></tr>
+  <tr><td>status</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Status at this point in time</td></tr>
+  <tr><td>latitude</td><td>REAL</td><td></td><td>GPS latitude at recording time</td></tr>
+  <tr><td>longitude</td><td>REAL</td><td></td><td>GPS longitude at recording time</td></tr>
+  <tr><td>recorded_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>Timestamp of this tracking event</td></tr>
+  <tr><td>notes</td><td>TEXT</td><td></td><td>Optional note (e.g. "traffic delay on Hwy 417")</td></tr>
+</table>
+</div>
+
+<h3>delivery_confirmations</h3>
+<p>Proof of delivery or failure. Accepts photos and signatures per the scope statement. One confirmation per shipment.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>confirmation_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique confirmation record</td></tr>
+  <tr><td>shipment_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> UNIQUE <span class="badge fk">FK</span> &rarr; shipments</td><td>One-to-one with shipment</td></tr>
+  <tr><td>photo_url</td><td>TEXT</td><td></td><td>URL to proof-of-delivery photo</td></tr>
+  <tr><td>signature_url</td><td>TEXT</td><td></td><td>URL to recipient signature image</td></tr>
+  <tr><td>recipient_name</td><td>TEXT</td><td></td><td>Name of person who received the package</td></tr>
+  <tr><td>outcome</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> CHECK</td><td>success | failed | partial</td></tr>
+  <tr><td>notes</td><td>TEXT</td><td></td><td>Driver notes on the delivery</td></tr>
+  <tr><td>confirmed_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>When confirmation was recorded</td></tr>
+</table>
+</div>
+
+<h3>alerts</h3>
+<p>System-generated notifications for delays, failures, or exceptions. Sent to admins and customers. Can be resolved by an admin.</p>
+<div class="dict-table-wrap">
+<table>
+  <tr><th>Column</th><th>Type</th><th>Constraints</th><th>Description</th></tr>
+  <tr><td>alert_id</td><td>INTEGER</td><td><span class="badge pk">PK</span> auto</td><td>Unique alert identifier</td></tr>
+  <tr><td>shipment_id</td><td>INTEGER</td><td><span class="badge nn">NOT NULL</span> <span class="badge fk">FK</span> &rarr; shipments</td><td>Related shipment</td></tr>
+  <tr><td>alert_type</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> CHECK</td><td>delay | failure | exception</td></tr>
+  <tr><td>message</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span></td><td>Human-readable alert description</td></tr>
+  <tr><td>created_at</td><td>TEXT</td><td><span class="badge nn">NOT NULL</span> DEFAULT now</td><td>When the alert was raised</td></tr>
+  <tr><td>resolved_at</td><td>TEXT</td><td></td><td>When the alert was resolved (NULL if open)</td></tr>
+  <tr><td>resolved_by</td><td>INTEGER</td><td><span class="badge fk">FK</span> &rarr; users</td><td>Admin who resolved the alert</td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="pipeline">Data Pipeline Diagram</h2>
+<p>The ETL pipeline extracts data from three source streams (customer orders, warehouse scans, driver GPS), transforms and validates it, and loads it into the order database. Status changes propagate to tracking, alerts, and confirmation stores within the 20-second SLA.</p>
+
+<div class="pipeline-wrap">
+<figure>
+  <svg viewBox="0 0 880 520" role="img" aria-label="Data pipeline: three source streams are extracted via API, transformed through validation and assignment logic, then loaded into the database, producing tracking updates, alerts, and reports as outputs.">
+    <!-- Source column -->
+    <rect x="10" y="30" width="150" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="85" y="60" text-anchor="middle" fill="currentColor" font-size="12" font-weight="500">Customer Orders</text>
+    <text x="85" y="73" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Web / Mobile API</text>
+
+    <rect x="10" y="120" width="150" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="85" y="150" text-anchor="middle" fill="currentColor" font-size="12" font-weight="500">Warehouse Scans</text>
+    <text x="85" y="163" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Barcode / RFID events</text>
+
+    <rect x="10" y="210" width="150" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="85" y="240" text-anchor="middle" fill="currentColor" font-size="12" font-weight="500">Driver GPS</text>
+    <text x="85" y="253" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Location stream every 15s</text>
+
+    <!-- Source label -->
+    <text x="85" y="18" text-anchor="middle" fill="currentColor" font-size="10" font-weight="600" text-transform="uppercase" letter-spacing="1" opacity="0.5">EXTRACT</text>
+
+    <!-- Arrows: sources to transform -->
+    <line x1="160" y1="55" x2="240" y2="145" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="160" y1="145" x2="240" y2="145" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="160" y1="235" x2="240" y2="145" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+
+    <!-- Transform column -->
+    <text x="370" y="18" text-anchor="middle" fill="currentColor" font-size="10" font-weight="600" letter-spacing="1" opacity="0.5">TRANSFORM</text>
+
+    <rect x="240" y="30" width="260" height="60" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="370" y="55" text-anchor="middle" fill="currentColor" font-size="12" font-weight="500">Validate &amp; Normalize</text>
+    <text x="370" y="70" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Address geocoding &middot; weight checks &middot; dedup</text>
+
+    <rect x="240" y="110" width="260" height="60" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="370" y="135" text-anchor="middle" fill="currentColor" font-size="12" font-weight="500">Enrich &amp; Match</text>
+    <text x="370" y="150" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Link order &rarr; warehouse &middot; ETA calculation</text>
+
+    <rect x="240" y="190" width="260" height="60" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="370" y="215" text-anchor="middle" fill="currentColor" font-size="12" font-weight="500">Driver Assignment Engine</text>
+    <text x="370" y="230" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Proximity + capacity + availability (&lt;20 min SLA)</text>
+
+    <rect x="240" y="270" width="260" height="60" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="370" y="295" text-anchor="middle" fill="currentColor" font-size="12" font-weight="500">Status Reconciliation</text>
+    <text x="370" y="310" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">GPS + scan + confirmation &rarr; unified status</text>
+
+    <!-- Vertical arrows between transform stages -->
+    <line x1="370" y1="90" x2="370" y2="110" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="370" y1="170" x2="370" y2="190" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="370" y1="250" x2="370" y2="270" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+
+    <!-- Load column -->
+    <text x="680" y="18" text-anchor="middle" fill="currentColor" font-size="10" font-weight="600" letter-spacing="1" opacity="0.5">LOAD</text>
+
+    <!-- Arrow: transform to database -->
+    <line x1="500" y1="300" x2="590" y2="300" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="500" y1="60" x2="590" y2="150" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="500" y1="140" x2="590" y2="150" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="500" y1="220" x2="590" y2="220" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+
+    <!-- Database cylinder -->
+    <ellipse cx="680" cy="130" rx="90" ry="16" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <rect x="590" y="130" width="180" height="100" fill="var(--bg)" stroke="none"/>
+    <line x1="590" y1="130" x2="590" y2="230" stroke="currentColor" stroke-width="1.5"/>
+    <line x1="770" y1="130" x2="770" y2="230" stroke="currentColor" stroke-width="1.5"/>
+    <ellipse cx="680" cy="230" rx="90" ry="16" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="680" y="170" text-anchor="middle" fill="currentColor" font-size="13" font-weight="600">Order Database</text>
+    <text x="680" y="188" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">orders &middot; shipments &middot; tracking</text>
+    <text x="680" y="200" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">users &middot; drivers &middot; warehouses</text>
+
+    <!-- Output label -->
+    <text x="680" y="280" text-anchor="middle" fill="currentColor" font-size="10" font-weight="600" letter-spacing="1" opacity="0.5">OUTPUT</text>
+
+    <!-- Arrows from DB to outputs -->
+    <line x1="620" y1="246" x2="560" y2="380" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="680" y1="246" x2="680" y2="370" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+    <line x1="740" y1="246" x2="800" y2="370" stroke="currentColor" stroke-width="1.2" marker-end="url(#arrowC)"/>
+
+    <!-- Output boxes -->
+    <rect x="470" y="380" width="160" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="550" y="405" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">Tracking Updates</text>
+    <text x="550" y="420" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">&lt;20s push to customers</text>
+
+    <rect x="600" y="380" width="160" height="50" rx="5" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+    <text x="680" y="405" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">Alerts &amp; Notifications</text>
+    <text x="680" y="420" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Delays, failures &rarr; admin</text>
+
+    <rect x="730" y="380" width="140" height="50" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="800" y="405" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">Reports &amp; Export</text>
+    <text x="800" y="420" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">PDF / CSV shipment data</text>
+
+    <!-- Arrow from assignment engine to override box -->
+    <line x1="370" y1="330" x2="370" y2="370" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrowC)"/>
+    <rect x="290" y="370" width="160" height="45" rx="5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5,3"/>
+    <text x="370" y="393" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">Admin Override</text>
+    <text x="370" y="406" text-anchor="middle" fill="currentColor" font-size="9" opacity="0.6">Manual driver reassignment</text>
+
+    <!-- Arrow from override to DB -->
+    <path d="M 450 393 Q 530 393 590 230" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#arrowC)"/>
+
+    <!-- SLA annotation -->
+    <rect x="10" y="450" width="860" height="55" rx="5" fill="var(--accent-light)" stroke="var(--accent)" stroke-width="1"/>
+    <text x="30" y="472" fill="var(--accent)" font-size="11" font-weight="600">SLA constraints from scope statement:</text>
+    <text x="30" y="492" fill="currentColor" font-size="10">Status updates &lt;20 seconds &middot; Driver assignment &lt;20 minutes &middot; Data retained 1 year post-delivery &middot; Export to PDF/CSV</text>
+
+    <!-- Arrow marker -->
+    <defs>
+      <marker id="arrowC" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+      </marker>
+    </defs>
+  </svg>
+  <figcaption>Data pipeline: Extract from three source streams, transform through validation and assignment logic, load into the order database, and push outputs to customers and admins.</figcaption>
+</figure>
+</div>

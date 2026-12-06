@@ -1,5 +1,7 @@
 """HTTP routes and request validation."""
 
+import json
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -12,6 +14,8 @@ from fastapi import (
 )
 from fastapi.responses import Response
 
+from ..etl import ETLPipeline
+from ..etl.pipeline import ETLResult
 from ..models import (
     DeliveryConfirmation,
     Driver,
@@ -46,6 +50,10 @@ def get_item_service(request: Request) -> ItemService:
 
 def get_shipment_service(request: Request) -> ShipmentService:
     return request.app.state.shipment_service
+
+
+def get_etl(request: Request) -> ETLPipeline:
+    return request.app.state.etl_pipeline
 
 
 @router.get("/health")
@@ -225,3 +233,18 @@ def list_alerts(
     service: ShipmentService = Depends(get_shipment_service),
 ) -> list[ShipmentAlert]:
     return service.list_alerts(unresolved_only)
+
+
+# --- ETL ---
+
+@router.post("/etl/ingest", response_model=ETLResult)
+def etl_ingest(
+    payload: dict,
+    etl: ETLPipeline = Depends(get_etl),
+) -> ETLResult:
+    raw = payload.get("data", "")
+    fmt = payload.get("format", "json")
+    try:
+        return etl.run(raw, fmt)
+    except (ValueError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc))

@@ -1,0 +1,58 @@
+[emma@baseline Part 7]$ python risk_simulation.py
+======================================================================
+  MONTE CARLO RISK SIMULATION — 10,000 iterations
+  Shipping Processing System (Phase 1 schedule)
+======================================================================
+
+--- SCHEDULE RESULTS ---
+  Min duration:          9.61 months
+  Max duration:          16.03 months
+  Mean duration:         13.03 months
+  Median duration:       13.02 months
+  Std deviation:         0.86 months
+  P50 (50th percentile): 13.02 months
+  P75 (75th percentile): 13.60 months
+  P90 (90th percentile): 14.15 months
+  P95 (95th percentile): 14.49 months
+
+  Probability of completing within 12 months: 11.4%
+
+--- BUDGET RESULTS ---
+  Min cost:              $137,165
+  Max cost:              $313,274
+  Mean cost:             $212,884
+  P50:                   $211,470
+  P75:                   $230,301
+  P90:                   $247,382
+
+  Probability of staying within $200,000 budget: 32.9%
+  Probability of BOTH on-time AND on-budget: 8.0%
+
+--- TASK-LEVEL FINISH TIMES (mean months from start) ---
+  Task                                            Mean    P90
+  ---------------------------------------------  -----  -----
+  Requirements Gathering & Approval               1.1    1.4
+  System Design & Database Schema                 2.2    2.6
+  Shipment Tracking Module Development            6.3    7.1
+  Driver-Delegation Module Development            6.3    7.1
+  Delivery Confirmation & Alerts Module           5.3    6.1
+  UI Development (Web & Mobile)                   7.8    8.6
+  Integration with Existing Software              8.9    9.8
+  System & Integration Testing                   10.9   12.0
+  Pilot & User Acceptance Testing                12.0   13.1
+  Deployment & Project Closure                   13.0   14.2
+
+--- CRITICALITY INDEX ---
+  Task                                          Critical %
+  --------------------------------------------- ----------
+  Requirements Gathering & Approval                 100.0%
+  System Design & Database Schema                   100.0%
+  Shipment Tracking Module Development               49.6%
+  Driver-Delegation Module Development               50.5%
+  Delivery Confirmation & Alerts Module               0.0%
+  UI Development (Web & Mobile)                     100.0%
+  Integration with Existing Software                100.0%
+  System & Integration Testing                      100.0%
+  Pilot & User Acceptance Testing                   100.0%
+  Deployment & Project Closure                      100.0%
+

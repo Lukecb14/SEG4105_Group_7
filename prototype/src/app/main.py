@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from .api import router
+from .etl import ETLPipeline
 from .repositories import ItemRepository, ShipmentRepository
 from .services import ItemService, ShipmentService
 
@@ -22,7 +23,9 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.item_service = ItemService(ItemRepository(resolved_path))
-        app.state.shipment_service = ShipmentService(ShipmentRepository(resolved_path))
+        shipment_service = ShipmentService(ShipmentRepository(resolved_path))
+        app.state.shipment_service = shipment_service
+        app.state.etl_pipeline = ETLPipeline(shipment_service)
         yield
 
     app = FastAPI(
