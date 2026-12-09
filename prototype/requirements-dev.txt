@@ -1,0 +1,8 @@
+# Part 10 testing tools (install with: pip install -r requirements-dev.txt)
+-r requirements.txt
+
+# Static code analysis
+pylint==4.1.5
+bandit==1.9.4
+mypy==2.4.1
+radon==6.0.1

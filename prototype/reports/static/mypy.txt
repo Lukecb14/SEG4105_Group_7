@@ -1,0 +1,4 @@
+src/app/repositories/item_repository.py:51: error: Argument "id" to "Item" has incompatible type "int | None"; expected "int"  [arg-type]
+src/app/main.py:25: error: Argument 1 to "ItemRepository" has incompatible type "str | None"; expected "str"  [arg-type]
+src/app/main.py:26: error: Argument 1 to "ShipmentRepository" has incompatible type "str | None"; expected "str"  [arg-type]
+Found 3 errors in 2 files (checked 16 source files)

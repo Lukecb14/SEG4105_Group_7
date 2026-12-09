@@ -1,0 +1,134 @@
+newman
+
+Shipping Management API
+
+❏ Health and retained item example
+↳ Health check
+  GET http://127.0.0.1:8000/health [200 OK, 140B, 18ms]
+  ✓  Health check succeeds
+
+↳ Create example item
+  POST http://127.0.0.1:8000/items [201 Created, 250B, 6ms]
+  ✓  Item created
+
+↳ List example items
+  GET http://127.0.0.1:8000/items [200 OK, 247B, 4ms]
+  ✓  Items are listed
+
+❏ Drivers
+↳ Create driver for automatic assignment
+  POST http://127.0.0.1:8000/drivers [201 Created, 242B, 4ms]
+  ✓  Driver created and saved
+
+↳ Create driver for management override
+  POST http://127.0.0.1:8000/drivers [201 Created, 234B, 6ms]
+  ✓  Override driver created and saved
+
+↳ List drivers
+  GET http://127.0.0.1:8000/drivers [200 OK, 343B, 3ms]
+  ✓  Drivers are listed
+
+❏ Shipment tracking and assignment
+↳ Create shipment
+  POST http://127.0.0.1:8000/shipments [201 Created, 660B, 5ms]
+  ✓  Shipment created and tracking number saved
+
+↳ List shipments
+  GET http://127.0.0.1:8000/shipments [200 OK, 657B, 3ms]
+  ✓  Shipments are listed
+
+↳ Get shipment tracking history
+  GET http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959 [200 OK, 794B, 3ms]
+  ✓  Tracking details and initial event are returned
+
+↳ Automatically assign a driver
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/assign-driver [200 OK, 762B, 4ms]
+  ✓  Shipment has an automatically assigned driver
+
+↳ Override the assigned driver
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/override-driver [200 OK, 754B, 5ms]
+  ✓  Driver override is applied
+
+↳ Record processing update
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/events [200 OK, 1.33kB, 5ms]
+  ✓  Processing event is recorded
+
+↳ Record ready-for-shipment update
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/events [200 OK, 1.48kB, 5ms]
+  ✓  Ready event is recorded
+
+↳ Record in-transit update
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/events [200 OK, 1.64kB, 6ms]
+  ✓  In-transit event is recorded
+
+↳ Record out-for-delivery update
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/events [200 OK, 1.79kB, 4ms]
+  ✓  Out-for-delivery event is recorded
+
+↳ Record delay and create alert
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/events [200 OK, 1.91kB, 4ms]
+  ✓  Delay update is recorded
+
+↳ List unresolved alerts
+  GET http://127.0.0.1:8000/alerts [200 OK, 284B, 2ms]
+  ✓  Delay alert is returned
+
+↳ Reject delivered status without proof (expected 409)
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/events [409 Conflict, 212B, 4ms]
+  ✓  Delivered status requires confirmation
+
+❏ Delivery confirmation
+↳ Confirm delivery with photo
+  POST http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/confirmation (node:526) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[201 Created, 323B, 7ms]
+  ✓  Delivery is confirmed and photo URL saved
+
+↳ Verify delivered tracking status
+  GET http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959 [200 OK, 2.07kB, 5ms]
+  ✓  Shipment is marked delivered with a final event
+
+↳ Retrieve delivery photo
+  GET http://127.0.0.1:8000/shipments/TRK-25A6CC3B0959/confirmation/photo [200 OK, 2.36kB, 3ms]
+  ✓  Stored photo is returned
+
+❏ Failure alert and error examples
+↳ Create shipment for failed-delivery alert
+  POST http://127.0.0.1:8000/shipments [201 Created, 664B, 4ms]
+  ✓  Failure test shipment created
+
+↳ Report failed delivery
+  POST http://127.0.0.1:8000/shipments/TRK-95F9FA7C0A98/events [200 OK, 944B, 4ms]
+  ✓  Failed status is recorded
+
+↳ List all alerts
+  GET http://127.0.0.1:8000/alerts?unresolved_only=false [200 OK, 447B, 3ms]
+  ✓  Failure alert is returned
+
+↳ Missing shipment returns 404
+  GET http://127.0.0.1:8000/shipments/NOT-A-REAL-TRACKING-NUMBER [404 Not Found, 171B, 3ms]
+  ✓  Unknown tracking number is not found
+
+↳ Invalid shipment body returns 422
+  POST http://127.0.0.1:8000/shipments [422 Unprocessable Entity, 892B, 2ms]
+  ✓  Missing shipment fields are rejected
+
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│                requests │              26 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│            test-scripts │              26 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│      prerequest-scripts │               0 │               0 │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              assertions │              26 │               0 │
+├─────────────────────────┴─────────────────┴─────────────────┤
+│ total run duration: 452ms                                   │
+├─────────────────────────────────────────────────────────────┤
+│ total data received: 18.22kB (approx)                       │
+├─────────────────────────────────────────────────────────────┤
+│ average response time: 4ms [min: 2ms, max: 18ms, s.d.: 2ms] │
+└─────────────────────────────────────────────────────────────┘
