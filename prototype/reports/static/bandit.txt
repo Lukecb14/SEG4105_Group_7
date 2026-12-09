@@ -1,0 +1,38 @@
+Run started:2026-12-09 03:44:26.191814+00:00
+
+Test results:
+>> Issue: [B608:hardcoded_sql_expressions] Possible SQL injection vector through string-based query construction.
+   Severity: Medium   Confidence: Medium
+   CWE: CWE-89 (https://cwe.mitre.org/data/definitions/89.html)
+   More Info: https://bandit.readthedocs.io/en/1.9.4/plugins/b608_hardcoded_sql_expressions.html
+   Location: src/app/repositories/shipment_repository.py:421:20
+420	            rows = conn.execute(
+421	                f"""
+422	                SELECT a.id, s.tracking_number, a.alert_type, a.message,
+423	                       a.created_at, a.resolved_at
+424	                FROM shipment_alerts a
+425	                JOIN shipments s ON s.id = a.shipment_id
+426	                {condition}
+427	                ORDER BY a.id
+428	                """
+429	            ).fetchall()
+
+--------------------------------------------------
+
+Code scanned:
+	Total lines of code: 1140
+	Total lines skipped (#nosec): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+
+Run metrics:
+	Total issues (by severity):
+		Undefined: 0
+		Low: 0
+		Medium: 1
+		High: 0
+	Total issues (by confidence):
+		Undefined: 0
+		Low: 0
+		Medium: 1
+		High: 0
+Files skipped (0):

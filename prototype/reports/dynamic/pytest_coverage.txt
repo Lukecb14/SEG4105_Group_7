@@ -1,0 +1,45 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0
+rootdir: /tmp/SEG4105_Group_7/prototype
+configfile: pytest.ini
+testpaths: tests
+plugins: platformdirs-4.14.10, anyio-4.16.0, cov-7.1.0
+collected 45 items
+
+tests/test_api.py ......                                                 [ 13%]
+tests/test_etl.py ........                                               [ 31%]
+tests/test_item_service.py ...                                           [ 37%]
+tests/test_module_paths.py ..............x...xxx                         [ 84%]
+tests/test_performance.py .                                              [ 86%]
+tests/test_shipping_api.py ......                                        [100%]
+
+-------------------- generated xml file: /tmp/p10_junit.xml --------------------
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.3-final-0 ________________
+
+Name                                          Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------------------
+src/__init__.py                                   0      0      0      0   100%
+src/app/__init__.py                               0      0      0      0   100%
+src/app/api/__init__.py                           2      0      0      0   100%
+src/app/api/routes.py                           111      0      2      0   100%
+src/app/etl/__init__.py                           2      0      0      0   100%
+src/app/etl/pipeline.py                          78      0     14      0   100%
+src/app/main.py                                  21      0      0      0   100%
+src/app/models/__init__.py                        3      0      0      0   100%
+src/app/models/item.py                            8      0      0      0   100%
+src/app/models/shipment.py                       81      0      0      0   100%
+src/app/repositories/__init__.py                  3      0      0      0   100%
+src/app/repositories/item_repository.py          26      0      0      0   100%
+src/app/repositories/shipment_repository.py     118      3     18      2    96%   315-316, 393
+src/app/services/__init__.py                      3      0      0      0   100%
+src/app/services/item_service.py                 17      0      4      0   100%
+src/app/services/shipment_service.py            113      9     46      7    90%   80, 93, 105, 127, 141, 162, 181-182, 187
+-----------------------------------------------------------------------------------------
+TOTAL                                           586     12     84      9    97%
+=========================== short test summary info ============================
+XFAIL tests/test_module_paths.py::test_confirmation_rejects_non_image_content - Defect D4: photo content is not checked, so any bytes labelled image/jpeg are accepted.
+XFAIL tests/test_module_paths.py::test_etl_csv_row_with_blank_weight_is_loaded - Defect D1: an empty optional weight_kg in a CSV row raises a float conversion error.
+XFAIL tests/test_module_paths.py::test_etl_non_string_data_is_rejected_with_422 - Defect D2: a non-string 'data' value raises an unhandled TypeError (HTTP 500).
+XFAIL tests/test_module_paths.py::test_etl_unknown_format_is_rejected - Defect D3: an unknown 'format' value is silently treated as JSON.
+======================== 41 passed, 4 xfailed in 14.34s ========================
